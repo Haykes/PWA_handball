@@ -4,7 +4,7 @@ import App from './App';
 
 test('la liste reste accessible sans notifications', async () => {
     const originalFetch = global.fetch;
-    const fetchMock = jest.fn().mockResolvedValue({
+    const fetchMock = vi.fn().mockResolvedValue({
         ok: true,
         headers: { get: () => 'application/json' },
         json: async () => [{ id: 1, title: 'Entraînement', description: 'Exemple', author: 'Club', votes: 0 }]

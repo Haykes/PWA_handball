@@ -28,3 +28,5 @@ Cliquer ensuite sur **Activer les notifications**. Après un changement de clés
 Auteur · [Haykes](https://github.com/Haykes)
 
 Licence indiquée dans le projet d’origine · MIT
+
+Pour l’essai local, utiliser Node.js 24 ou les images Docker du projet. Le profil facultatif `db` utilise PostgreSQL 17 et un volume de test neuf. Définir `POSTGRES_PASSWORD` avant de démarrer ce profil. Le serveur de suggestions fonctionne sans base.

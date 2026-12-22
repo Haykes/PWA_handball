@@ -4,10 +4,16 @@ import suggestionRoutes from './routes/suggestions';
 import { publicKey, subscribe } from './web-push';
 
 const app = express();
-const port = process.env.PORT || 5000;
+const port = Number(process.env.PORT || 5000);
 const origin = 'http://localhost:3000';
 
+app.disable('x-powered-by');
 app.use((req, res, next) => {
+    if (!['localhost', '127.0.0.1'].includes(req.hostname)) {
+        res.sendStatus(403);
+        return;
+    }
+    res.set('Cache-Control', 'no-store');
     if (req.headers.origin && req.headers.origin !== origin) {
         res.sendStatus(403);
         return;
@@ -30,4 +36,4 @@ app.use((err: { status?: number }, _req: Request, res: Response, _next: NextFunc
     res.sendStatus(err.status === 400 || err.status === 413 ? err.status : 500);
 });
 
-app.listen(port, () => console.log('API démarrée sur le port', port));
+app.listen(port, process.env.HOST || '127.0.0.1', () => console.log('API démarrée sur le port', port));

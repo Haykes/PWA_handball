@@ -14,6 +14,10 @@ router.post('/', (req, res) => {
     if (![title, description, author].every(v => typeof v === 'string' && v.trim())) {
         return res.sendStatus(400);
     }
+    if (title.length > 200 || author.length > 100 || description.length > 4000) {
+        return res.sendStatus(400);
+    }
+    if (suggestions.length >= 1000) return res.sendStatus(429);
     const suggestion = { id: suggestions.length + 1, title, description, author, votes: 0 };
     suggestions.push(suggestion);
     notify();

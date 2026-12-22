@@ -22,13 +22,13 @@ services:
 
   db:
     profiles: ["db"]
-    image: postgres:13
+    image: postgres:17
     environment:
       POSTGRES_DB: ideas
       POSTGRES_USER: app
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata17:/var/lib/postgresql/data
 
 volumes:
-  pgdata:
+  pgdata17:
