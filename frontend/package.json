@@ -22,7 +22,7 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build && tsc public/service-worker.ts --outFile public/service-worker.js",
+    "build": "tsc -p public && react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },

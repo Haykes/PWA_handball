@@ -22,9 +22,6 @@ const urlBase64ToUint8Array = (base64String: string) => {
     return outputArray;
 };
 
-const publicVapidKey = 'BDzOIRA-PK1Y7lNneXet9nR4xkIMUMn2jr8t3eHTlljN4rtKM4TxbHNJbIrbAzoMLpAoca1D2aGtShNAhSctFWA';
-const applicationServerKey = urlBase64ToUint8Array(publicVapidKey);
-
 const App: React.FC = () => {
     const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
 
@@ -70,42 +67,48 @@ const App: React.FC = () => {
             .catch(error => console.error('Erreur lors du vote:', error));
     };
 
-    const subscribeUser = async () => {
-        try {
-            const swRegistration = await navigator.serviceWorker.ready;
-            const subscription = await swRegistration.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: applicationServerKey
-            });
-            console.log('L\'utilisateur est abonné:', subscription);
-
-            const response = await fetch('http://localhost:5000/api/subscribe', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(subscription)
-            });
-
-            if (!response.ok) {
-                throw new Error('Échec de l\'abonnement de l\'utilisateur');
-            }
-        } catch (error) {
-            console.error('Échec de l\'abonnement de l\'utilisateur:', error);
-        }
-    };
+    const [pushKey, setPushKey] = useState<string | null>(null);
+    const [pushStatus, setPushStatus] = useState('');
 
     useEffect(() => {
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/service-worker.js')
-                .then(() => {
-                    subscribeUser();
-                })
-                .catch(error => {
-                    console.error('L\'enregistrement du service worker a échoué:', error);
-                });
-        }
+        if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return;
+        fetch('http://localhost:5000/api/vapid-public-key', { cache: 'no-store' })
+            .then(response => response.json())
+            .then(({ publicKey }) => setPushKey(publicKey))
+            .catch(() => setPushKey(null));
     }, []);
+
+    const subscribeUser = async () => {
+        if (!pushKey) return;
+        try {
+            if (await Notification.requestPermission() !== 'granted') {
+                setPushStatus('Notifications non autorisées.');
+                return;
+            }
+            const registration = await navigator.serviceWorker.getRegistration();
+            if (!registration?.active) throw new Error();
+            const key = urlBase64ToUint8Array(pushKey);
+            const current = await registration.pushManager.getSubscription();
+            const oldKey = current?.options.applicationServerKey;
+            if (current && (!oldKey || oldKey.byteLength !== key.length ||
+                !new Uint8Array(oldKey).every((byte, i) => byte === key[i]))) {
+                await current.unsubscribe();
+            }
+            const subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: key
+            });
+            const response = await fetch('http://localhost:5000/api/subscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(subscription)
+            });
+            if (!response.ok) throw new Error();
+            setPushStatus('Notifications activées pour cette session.');
+        } catch {
+            setPushStatus('Abonnement impossible. Réessaie après avoir rechargé la page.');
+        }
+    };
 
     return (
         <Container component="main" maxWidth="md">
@@ -113,6 +116,8 @@ const App: React.FC = () => {
             <Typography variant="h2" component="h1" gutterBottom>
                 Boîte à Idées Handball
             </Typography>
+            {pushKey && <button type="button" onClick={subscribeUser}>Activer les notifications</button>}
+            {pushStatus && <p role="status">{pushStatus}</p>}
             <SuggestionForm onNewSuggestion={handleNewSuggestion} />
             <SuggestionList suggestions={suggestions} onVote={handleVote} />
         </Container>

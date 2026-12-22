@@ -1,50 +1,32 @@
 import { Router } from 'express';
 import { Suggestion } from '../models/Suggestion';
-import webPush from '../web-push';
+import { notify } from '../web-push';
 
 const router = Router();
+const suggestions: Suggestion[] = [];
 
-let suggestions: Suggestion[] = [];
-let subscriptions: webPush.PushSubscription[] = [];
-
-router.get('/', (req, res) => {
+router.get('/', (_req, res) => {
     res.json(suggestions);
 });
 
 router.post('/', (req, res) => {
-    const { title, description, author } = req.body;
-    const newSuggestion = { id: suggestions.length + 1, title, description, author, votes: 0 };
-    suggestions.push(newSuggestion);
-
-    const notificationPayload = {
-        title: 'New Suggestion Added',
-        body: `${author} added a new suggestion: ${title}`
-    };
-
-    subscriptions.forEach(subscription => {
-        webPush.sendNotification(subscription, JSON.stringify(notificationPayload))
-            .catch((error: any) => console.error('Error sending notification, reason: ', error));
-    });
-
-    res.status(201).json(newSuggestion);
+    const { title, description, author } = req.body || {};
+    if (![title, description, author].every(v => typeof v === 'string' && v.trim())) {
+        return res.sendStatus(400);
+    }
+    const suggestion = { id: suggestions.length + 1, title, description, author, votes: 0 };
+    suggestions.push(suggestion);
+    notify();
+    res.status(201).json(suggestion);
 });
 
 router.post('/:id/vote', (req, res) => {
-    const { id } = req.params;
-    const { vote } = req.body;
-    const suggestion = suggestions.find(s => s.id === parseInt(id));
-    if (suggestion) {
-        suggestion.votes += vote;
-        res.json(suggestion);
-    } else {
-        res.status(404).json({ message: 'Suggestion not found' });
-    }
-});
-
-router.post('/subscribe', (req, res) => {
-    const subscription: webPush.PushSubscription = req.body;
-    subscriptions.push(subscription);
-    res.status(201).json({});
+    const vote = req.body?.vote;
+    if (vote !== 1 && vote !== -1) return res.sendStatus(400);
+    const suggestion = suggestions.find(s => s.id === Number(req.params.id));
+    if (!suggestion) return res.sendStatus(404);
+    suggestion.votes += vote;
+    res.json(suggestion);
 });
 
 export default router;

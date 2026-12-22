@@ -1,60 +1,32 @@
-const CACHE_NAME = 'handball-ideas-cache-v1';
-const urlsToCache = [
-    '/',
-    '/index.html',
-    '/manifest.json',
-    '/icons/android/android-launchericon-192-192.png',
-    '/icons/android/android-launchericon-512-512.png'
-];
+const worker = self as unknown as ServiceWorkerGlobalScope;
+const cacheName = 'handball-ideas-cache-v2';
+const assets = ['/', '/index.html', '/manifest.json', '/icons/android/android-launchericon-192-192.png'];
 
-self.addEventListener('push', function(event) {
-    const data = event.data.json();
-    console.log('Push received:', data);
-    const options = {
-        body: data.body,
-        icon: '/icons/android/android-launchericon-192-192.png'
-    };
-    event.waitUntil(
-        self.registration.showNotification(data.title, options)
-    );
+worker.addEventListener('install', event => {
+    event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)));
 });
 
-self.addEventListener('notificationclick', function(event) {
+worker.addEventListener('activate', event => {
+    event.waitUntil(caches.delete('handball-ideas-cache-v1'));
+});
+
+worker.addEventListener('fetch', event => {
+    const url = new URL(event.request.url);
+    if (event.request.method !== 'GET' || url.origin !== worker.location.origin ||
+        !assets.includes(url.pathname)) return;
+    event.respondWith(fetch(event.request).catch(async () => {
+        const cache = await caches.open(cacheName);
+        return (await cache.match(url.pathname)) || Response.error();
+    }));
+});
+
+worker.addEventListener('push', event => {
+    event.waitUntil(worker.registration.showNotification('Handball', {
+        body: 'Une nouvelle idée est disponible.'
+    }));
+});
+
+worker.addEventListener('notificationclick', event => {
     event.notification.close();
-    event.waitUntil(
-        clients.openWindow('/')
-    );
-});
-
-self.addEventListener('install', function(event) {
-    event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then(function(cache) {
-                return cache.addAll(urlsToCache);
-            })
-            .catch(function(error) {
-                console.error('Failed to cache:', error);
-            })
-    );
-});
-
-self.addEventListener('fetch', function(event) {
-    event.respondWith(
-        caches.match(event.request)
-            .then(function(response) {
-                if (response) {
-                    return response;
-                }
-                return fetch(event.request).then(function(response) {
-                    return caches.open(CACHE_NAME).then(function(cache) {
-                        cache.put(event.request, response.clone());
-                        return response;
-                    });
-                });
-            })
-            .catch(function(error) {
-                console.error('Fetching failed:', error);
-                throw error;
-            })
-    );
+    event.waitUntil(worker.clients.openWindow('/'));
 });

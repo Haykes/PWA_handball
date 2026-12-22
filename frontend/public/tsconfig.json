@@ -1,5 +1,10 @@
 {
   "compilerOptions": {
-    "lib": ["dom", "es2015", "webworker"]
-  }
+    "lib": ["es2018", "webworker"],
+    "target": "es2018",
+    "newLine": "lf",
+    "types": [],
+    "outFile": "service-worker.js"
+  },
+  "files": ["service-worker.ts"]
 }

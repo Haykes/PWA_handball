@@ -1,90 +1,30 @@
-# PWA Handball Idea Box
+# Boîte à idées pour un club de handball
 
-Cette application est une boîte à idées pour un club de handball sous forme de Progressive Web App (PWA). L'application permet de visualiser l'ensemble des suggestions, de voter pour ou contre chaque suggestion, et d'ajouter une nouvelle suggestion. L'utilisateur peut installer l'application et activer les notifications pour recevoir des alertes à chaque nouvelle publication de suggestion. L'application peut également être utilisée hors ligne ou avec une connexion dégradée.
+Dans cette application de cours, les membres d’un club peuvent proposer une idée et voter pour les suggestions depuis une interface React.
 
-## Fonctionnalités
+## Ce que j’ai appris
 
-- Visualiser l'ensemble des suggestions
-- Voter pour ou contre chaque suggestion
-- Ajouter une suggestion (titre, description, prénom/nom)
-- Possibilité d'installer l'application
-- Activer les notifications pour chaque nouvelle suggestion
-- Utilisation hors ligne ou avec une connexion dégradée
+J’ai appris à répercuter dans la liste le score renvoyé par l’API Express et à distinguer le rôle de la page de celui du service worker pour les notifications.
 
-## Prérequis
+## Démarrage local
 
-- Docker
-- Docker Compose
+Avec Docker Compose 2.24 ou plus récent, lancer `docker compose up --build` puis ouvrir [localhost:3000](http://localhost:3000). L’API écoute sur le port 5000. Les idées, les votes et les abonnements restent en mémoire et disparaissent au redémarrage du serveur. Aucun compte n’est nécessaire pour cette démonstration locale.
 
-## Installation
+Le [formulaire](frontend/src/components/SuggestionForm.tsx) transmet l’idée aux [routes Express](backend/src/routes/suggestions.ts). Le navigateur reprend le nombre de votes calculé par le serveur.
 
-1. Clonez le dépôt :
+## Notifications facultatives
 
-    ```bash
-    git clone https://github.com/votre-utilisateur/PWA_handball.git
-    cd PWA_handball
-    ```
+Le vote fonctionne sans clé. Pour essayer les notifications, remplacer l’adresse d’exemple par une adresse de contact valide et lancer depuis la racine du dépôt les commandes suivantes.
 
-2. Générez les clés VAPID pour les notifications push et mettez-les à jour dans `backend/src/web-push.ts` :
+```sh
+docker compose run --rm --no-deps backend node generate-vapid-keys.js mailto:contact@example.org
+docker compose up -d --force-recreate backend
+```
 
-    ```bash
-    npx web-push generate-vapid-keys
-    ```
+Le générateur écrit `backend/.env.local` sans afficher les clés ni écraser un fichier existant. Ce fichier reste hors de Git et des images Docker. L’API transmet uniquement la clé publique au navigateur.
 
-   Mettez à jour les clés VAPID dans `backend/src/web-push.ts` :
+Cliquer ensuite sur **Activer les notifications**. Après un changement de clés, renouveler l’abonnement depuis ce bouton. [Le serveur](backend/src/web-push.ts) accepte les points de terminaison de notification Google, Mozilla et Apple. Le [service worker](frontend/public/service-worker.ts) affiche un message générique sans le nom de l’auteur ni le contenu de l’idée.
 
-    ```typescript
-    import webPush from 'web-push';
+Auteur · [Haykes](https://github.com/Haykes)
 
-    const publicVapidKey = 'VOTRE_CLE_PUBLIQUE';
-    const privateVapidKey = 'VOTRE_CLE_PRIVEE';
-
-    webPush.setVapidDetails(
-        'mailto:your-email@example.com',
-        publicVapidKey,
-        privateVapidKey
-    );
-
-    export default webPush;
-    ```
-
-## Lancer l'application
-
-1. Assurez-vous que Docker et Docker Compose sont installés sur votre machine.
-
-2. Lancez les services Docker :
-
-    ```bash
-    docker-compose up --build -d
-    ```
-
-   Cette commande va construire les conteneurs Docker pour le frontend, le backend et la base de données, puis démarrer les services.
-
-## Utilisation
-
-1. Ouvrez votre navigateur et accédez à l'URL suivante pour le frontend :
-
-    ```
-    http://localhost:3000
-    ```
-
-2. Le serveur backend est accessible à l'URL suivante :
-
-    ```
-    http://localhost:5000
-    ```
-
-## Structure du projet
-
-- **frontend** : Contient le code source du frontend de l'application (React).
-- **backend** : Contient le code source du backend de l'application (Express avec TypeScript).
-- **docker-compose.yml** : Fichier de configuration pour Docker Compose.
-- **Dockerfile** : Fichier de configuration pour construire l'image Docker pour le frontend et le backend.
-
-## Auteurs
-
-- Haykes - [Mon Profil Github](https://github.com/Haykes)
-
-## License
-
-Ce projet est sous licence MIT - voir le fichier [LICENSE](LICENSE) pour plus de détails.
+Licence indiquée dans le projet d’origine · MIT

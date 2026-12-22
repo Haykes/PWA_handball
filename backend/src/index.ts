@@ -1,30 +1,33 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import suggestionRoutes from './routes/suggestions';
-import webPush from './web-push'; // Assurez-vous d'importer webPush correctement
+import { publicKey, subscribe } from './web-push';
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const port = process.env.PORT || 5000;
+const origin = 'http://localhost:3000';
 
-app.use(cors());
-app.use(express.json());
-
+app.use((req, res, next) => {
+    if (req.headers.origin && req.headers.origin !== origin) {
+        res.sendStatus(403);
+        return;
+    }
+    next();
+});
+app.use(cors({ origin }));
+app.use(express.json({ limit: '16kb' }));
 app.use('/api/suggestions', suggestionRoutes);
-
-let subscriptions: webPush.PushSubscription[] = []; // Déclaration de la variable subscriptions
-
-app.post('/api/subscribe', (req: Request, res: Response) => {
-    const subscription: webPush.PushSubscription = req.body;
-    subscriptions.push(subscription);
+app.get('/api/vapid-public-key', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ publicKey });
+});
+app.post(['/api/subscribe', '/api/suggestions/subscribe'], (req, res) => {
+    if (!publicKey) return res.sendStatus(503);
+    if (!subscribe(req.body)) return res.sendStatus(400);
     res.status(201).json({});
 });
 
-// Middleware de gestion des erreurs
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
-    console.error(err.stack);
-    res.status(500).json({ message: 'Internal Server Error' });
+app.use((err: { status?: number }, _req: Request, res: Response, _next: NextFunction) => {
+    res.sendStatus(err.status === 400 || err.status === 413 ? err.status : 500);
 });
 
-app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-});
+app.listen(port, () => console.log('API démarrée sur le port', port));
