@@ -19,4 +19,4 @@ jobs:
   quality:
     if: github.event.repository.visibility == 'public'
     name: CI
-    uses: Haykes/engineering-ci/.github/workflows/quality.yml@89a9924b7ae90d10a69ac0c064e79c3621470ee4
+    uses: Haykes/engineering-ci/.github/workflows/quality.yml@e5b80b3adde04843dbe7a023ca0c23c34862b7cc
